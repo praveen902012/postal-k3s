@@ -1,0 +1,5 @@
+postgres chart rendered successfully.
+
+Validate:
+  helm lint helm/postgres
+  helm template postgres helm/postgres -f helm/postgres/values-dev.yaml

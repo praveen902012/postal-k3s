@@ -1,0 +1,28 @@
+apiVersion: email.managed.example.com/v1
+kind: EmailService
+metadata:
+  name: transactional
+  namespace: workspace-ws-123
+  annotations:
+    email.managed.example.com/backup-requested-at: ""
+    email.managed.example.com/restore-backup-id: ""
+  labels:
+    workspace: ws-123
+spec:
+  workspace: ws-123
+  provider: postal
+  version: 0.1.0
+  plan: starter
+  resources:
+    cpu: 250m
+    memory: 512Mi
+    replicas: 2
+  domains:
+    - name: example.com
+      verified: false
+  storage:
+    storageClass: longhorn
+    size: 20Gi
+  ingress:
+    host: email.ws-123.managed-email.example.com
+    tlsSecret: transactional-email-tls

@@ -1,0 +1,79 @@
+{{- if .Values.mariadb.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-mariadb
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mariadb
+spec:
+  serviceName: {{ include "postal-runtime.fullname" . }}-mariadb
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "postal-runtime.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: mariadb
+  template:
+    metadata:
+      labels:
+        {{- include "postal-runtime.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: mariadb
+    spec:
+      containers:
+        - name: mariadb
+          image: "{{ .Values.mariadb.image.repository }}:{{ .Values.mariadb.image.tag }}"
+          ports:
+            - name: mysql
+              containerPort: 3306
+          env:
+            - name: MARIADB_DATABASE
+              value: {{ .Values.mariadb.auth.database | quote }}
+            - name: MARIADB_USER
+              value: {{ .Values.mariadb.auth.username | quote }}
+            - name: MARIADB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postal.secrets.database }}
+                  key: password
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postal.secrets.database }}
+                  key: root-password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+            - name: init-sql
+              mountPath: /docker-entrypoint-initdb.d/10-postal-grants.sql
+              subPath: postal-grants.sql
+              readOnly: true
+      volumes:
+        - name: init-sql
+          configMap:
+            name: {{ include "postal-runtime.fullname" . }}-config
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: {{ .Values.mariadb.storage.className | quote }}
+        resources:
+          requests:
+            storage: {{ .Values.mariadb.storage.size }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-mariadb
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mariadb
+spec:
+  selector:
+    {{- include "postal-runtime.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: mariadb
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+{{- end }}

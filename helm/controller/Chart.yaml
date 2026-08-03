@@ -1,0 +1,6 @@
+apiVersion: v2
+name: controller
+description: controller chart for the managed email platform documentation-first scaffold
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

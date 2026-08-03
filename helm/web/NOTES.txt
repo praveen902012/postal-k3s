@@ -1,0 +1,5 @@
+web chart rendered successfully.
+
+Validate:
+  helm lint helm/web
+  helm template web helm/web -f helm/web/values-dev.yaml

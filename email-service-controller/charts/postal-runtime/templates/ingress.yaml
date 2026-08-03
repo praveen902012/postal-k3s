@@ -1,0 +1,30 @@
+{{- if .Values.postal.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-web
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.postal.ingress.certIssuer | quote }}
+    external-dns.alpha.kubernetes.io/hostname: {{ .Values.postal.ingress.host | quote }}
+    {{- range $key, $value := .Values.postal.ingress.annotations }}
+    {{ $key }}: {{ $value | quote }}
+    {{- end }}
+spec:
+  tls:
+    - hosts:
+        - {{ .Values.postal.ingress.host | quote }}
+      secretName: {{ .Values.postal.ingress.tlsSecret }}
+  rules:
+    - host: {{ .Values.postal.ingress.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "postal-runtime.fullname" . }}-web
+                port:
+                  name: http
+{{- end }}

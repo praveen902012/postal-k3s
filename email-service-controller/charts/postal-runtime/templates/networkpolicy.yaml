@@ -1,0 +1,47 @@
+{{- if .Values.postal.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-default
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "postal-runtime.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.postal.web.port }}
+        - protocol: TCP
+          port: {{ .Values.postal.smtp.port }}
+        - protocol: TCP
+          port: 3306
+        - protocol: TCP
+          port: 5672
+  egress:
+    - to:
+        - namespaceSelector: {}
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+        - protocol: TCP
+          port: 25
+        - protocol: TCP
+          port: 465
+        - protocol: TCP
+          port: 587
+        - protocol: TCP
+          port: 3306
+        - protocol: TCP
+          port: 5672
+        - protocol: TCP
+          port: 443
+{{- end }}

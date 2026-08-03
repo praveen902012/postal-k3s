@@ -1,0 +1,58 @@
+replicaCount: 2
+
+controller:
+  replicaCount: 2
+
+image:
+  repository: example.com/managed-email/email-service-controller
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  port: 8080
+
+serviceAccount:
+  create: true
+  name: ""
+
+rbac:
+  create: true
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+monitoring:
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+  prometheusRule:
+    enabled: true
+    reconcileErrorThreshold: 5
+
+env:
+  EMAIL_CONTROLLER_SERVER_ADDRESS: ":8080"
+  EMAIL_CONTROLLER_LOG_LEVEL: "info"
+  EMAIL_CONTROLLER_LOG_DEVELOPMENT: "false"
+  EMAIL_CONTROLLER_POSTAL_CHART_REF: "/charts/postal-runtime"
+  EMAIL_CONTROLLER_POSTAL_VERSION: "0.1.0"
+  EMAIL_CONTROLLER_HELM_NAMESPACE: "managed-email-system"
+  EMAIL_CONTROLLER_HELM_OPERATION_TIMEOUT: "10m"
+
+database:
+  existingSecret: email-controller-database
+  dsnKey: dsn
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

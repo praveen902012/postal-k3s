@@ -1,0 +1,5 @@
+postal chart rendered successfully.
+
+Validate:
+  helm lint helm/postal
+  helm template postal helm/postal -f helm/postal/values-dev.yaml

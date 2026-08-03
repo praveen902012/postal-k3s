@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-smtp
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: smtp
+spec:
+  replicas: {{ .Values.postal.smtp.replicas }}
+  selector:
+    matchLabels:
+      {{- include "postal-runtime.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: smtp
+  template:
+    metadata:
+      labels:
+        {{- include "postal-runtime.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: smtp
+    spec:
+      containers:
+        - name: postal-smtp
+          image: "{{ .Values.postal.image.repository }}:{{ .Values.postal.image.tag }}"
+          imagePullPolicy: {{ .Values.postal.image.pullPolicy }}
+          command: ["postal", "smtp-server"]
+          ports:
+            - name: smtp
+              containerPort: {{ .Values.postal.smtp.port }}
+          env:
+            - name: PORT
+              value: {{ .Values.postal.smtp.port | quote }}
+            - name: BIND_ADDRESS
+              value: "0.0.0.0"
+            - name: WAIT_FOR_TARGETS
+              value: "{{ include "postal-runtime.databaseHost" . }}:3306 {{ include "postal-runtime.rabbitmqHost" . }}:5672"
+            - name: POSTAL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "postal-runtime.databasePasswordSecret" . }}
+                  key: {{ ternary "password" .Values.externalDatabase.passwordKey .Values.mariadb.enabled }}
+            - name: POSTAL_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "postal-runtime.rabbitmqPasswordSecret" . }}
+                  key: {{ ternary "password" .Values.externalRabbitMQ.passwordKey .Values.rabbitmq.enabled }}
+          securityContext:
+            capabilities:
+              add: ["NET_BIND_SERVICE"]
+          volumeMounts:
+            - name: config
+              mountPath: /config/postal.yml
+              subPath: postal.yml
+              readOnly: true
+            - name: signing-key
+              mountPath: /config/signing.key
+              subPath: signing.key
+              readOnly: true
+          resources:
+            {{- toYaml .Values.postal.smtp.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "postal-runtime.fullname" . }}-config
+        - name: signing-key
+          secret:
+            secretName: {{ .Values.postal.secrets.app }}

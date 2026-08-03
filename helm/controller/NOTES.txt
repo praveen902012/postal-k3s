@@ -1,0 +1,5 @@
+controller chart rendered successfully.
+
+Validate:
+  helm lint helm/controller
+  helm template controller helm/controller -f helm/controller/values-dev.yaml

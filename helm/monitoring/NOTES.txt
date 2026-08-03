@@ -1,0 +1,5 @@
+monitoring chart rendered successfully.
+
+Validate:
+  helm lint helm/monitoring
+  helm template monitoring helm/monitoring -f helm/monitoring/values-dev.yaml

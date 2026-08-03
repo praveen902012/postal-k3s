@@ -1,0 +1,5 @@
+redis chart rendered successfully.
+
+Validate:
+  helm lint helm/redis
+  helm template redis helm/redis -f helm/redis/values-dev.yaml

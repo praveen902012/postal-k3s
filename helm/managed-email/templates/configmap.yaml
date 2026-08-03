@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "managed-email.fullname" . }}-config
+  labels:
+    app.kubernetes.io/name: {{ include "managed-email.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  chart: "managed-email"
+  documentation-first: "true"

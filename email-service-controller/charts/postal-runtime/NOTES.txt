@@ -1,0 +1,21 @@
+Postal runtime chart installed.
+
+Web service:
+  kubectl get svc {{ include "postal-runtime.fullname" . }}-web -n {{ .Release.Namespace }}
+
+SMTP service:
+  kubectl get svc {{ include "postal-runtime.fullname" . }}-smtp -n {{ .Release.Namespace }}
+
+Pods:
+  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+
+Logs:
+  kubectl logs -n {{ .Release.Namespace }} deploy/{{ include "postal-runtime.fullname" . }}-web
+  kubectl logs -n {{ .Release.Namespace }} deploy/{{ include "postal-runtime.fullname" . }}-smtp
+  kubectl logs -n {{ .Release.Namespace }} deploy/{{ include "postal-runtime.fullname" . }}-worker
+
+Important:
+  - Replace the development signing key before production.
+  - Use a real MariaDB service or operator in production.
+  - Use a real RabbitMQ service or operator in production.
+  - Confirm outbound port 25 is open before expecting delivery.

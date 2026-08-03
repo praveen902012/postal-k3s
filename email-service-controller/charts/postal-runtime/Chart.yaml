@@ -1,0 +1,11 @@
+apiVersion: v2
+name: postal-runtime
+description: Workspace-scoped Postal runtime chart for the managed email platform
+type: application
+version: 0.1.0
+appVersion: "3.3.6"
+keywords:
+  - postal
+  - email
+  - smtp
+  - managed-email

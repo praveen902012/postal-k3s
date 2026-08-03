@@ -1,0 +1,24 @@
+{
+  "name": "managed-email-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "vitest run",
+    "docs:generate": "node scripts/generate-docs.mjs",
+    "docs:validate": "node scripts/validate-docs.mjs"
+  },
+  "dependencies": {
+    "express": "^4.18.4",
+    "nodemailer": "^6.9.4",
+    "pino": "^8.18.0",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1",
+    "vitest": "^1.5.8",
+    "supertest": "^7.2.2"
+  }
+}

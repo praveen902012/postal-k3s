@@ -1,0 +1,83 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: emailservices.email.managed.example.com
+spec:
+  group: email.managed.example.com
+  scope: Namespaced
+  names:
+    plural: emailservices
+    singular: emailservice
+    kind: EmailService
+    shortNames:
+      - esvc
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required:
+                - workspace
+                - provider
+                - plan
+              properties:
+                workspace:
+                  type: string
+                provider:
+                  type: string
+                  default: postal
+                version:
+                  type: string
+                plan:
+                  type: string
+                resources:
+                  type: object
+                  properties:
+                    cpu:
+                      type: string
+                    memory:
+                      type: string
+                    replicas:
+                      type: integer
+                      format: int32
+                domains:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      verified:
+                        type: boolean
+                storage:
+                  type: object
+                  properties:
+                    size:
+                      type: string
+                    storageClass:
+                      type: string
+                ingress:
+                  type: object
+                  properties:
+                    host:
+                      type: string
+                    tlsSecret:
+                      type: string
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true

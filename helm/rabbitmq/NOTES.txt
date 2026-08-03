@@ -1,0 +1,5 @@
+rabbitmq chart rendered successfully.
+
+Validate:
+  helm lint helm/rabbitmq
+  helm template rabbitmq helm/rabbitmq -f helm/rabbitmq/values-dev.yaml

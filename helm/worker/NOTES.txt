@@ -1,0 +1,5 @@
+worker chart rendered successfully.
+
+Validate:
+  helm lint helm/worker
+  helm template worker helm/worker -f helm/worker/values-dev.yaml

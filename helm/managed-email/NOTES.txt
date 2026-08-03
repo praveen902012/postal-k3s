@@ -1,0 +1,5 @@
+managed-email chart rendered successfully.
+
+Validate:
+  helm lint helm/managed-email
+  helm template managed-email helm/managed-email -f helm/managed-email/values-dev.yaml

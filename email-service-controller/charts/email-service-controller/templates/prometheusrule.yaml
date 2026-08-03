@@ -1,0 +1,29 @@
+{{- if .Values.monitoring.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "email-service-controller.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "email-service-controller.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  groups:
+    - name: email-service-controller.rules
+      rules:
+        - alert: EmailServiceControllerProviderErrors
+          expr: sum(rate(provider_errors_total[5m])) > {{ .Values.monitoring.prometheusRule.reconcileErrorThreshold }}
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Email Service Controller provider errors are elevated.
+            description: Provider errors exceeded the configured threshold for 10 minutes.
+        - alert: EmailServiceControllerDeploymentFailures
+          expr: sum(rate(deployment_failures_total[5m])) > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Email Service Controller deployments are failing.
+            description: One or more managed email deployments failed in the last five minutes.
+{{- end }}

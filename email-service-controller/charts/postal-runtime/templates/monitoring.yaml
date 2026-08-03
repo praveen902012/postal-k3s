@@ -1,0 +1,39 @@
+{{- if .Values.postal.monitoring.serviceMonitor }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-web
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "postal-runtime.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: web
+  endpoints:
+    - port: http
+      path: /health
+      interval: 30s
+{{- end }}
+---
+{{- if .Values.postal.monitoring.prometheusRule }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: postal-runtime.rules
+      rules:
+        - alert: PostalRuntimeDown
+          expr: absent(up{job=~".*postal-runtime.*"} == 1)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Postal runtime is not being scraped.
+            description: The managed Postal runtime for {{ .Values.workspaceId }} has no healthy scrape target.
+{{- end }}

@@ -1,0 +1,172 @@
+workspaceId: ""
+serviceId: ""
+plan: starter
+provider: postal
+domains: []
+
+postal:
+  version: "3.3.6"
+  image:
+    repository: ghcr.io/postalserver/postal
+    tag: "3.3.6"
+    pullPolicy: IfNotPresent
+
+  web:
+    replicas: 1
+    port: 5000
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+
+  smtp:
+    replicas: 1
+    host: smtp.local.example.test
+    port: 25
+    submissionPort: 587
+    serviceType: LoadBalancer
+    starttls: true
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+
+  worker:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+
+  ingress:
+    enabled: true
+    host: postal.local.example.test
+    tlsSecret: postal-runtime-tls
+    certIssuer: letsencrypt-prod
+    annotations: {}
+
+  storage:
+    className: longhorn
+    size: 25Gi
+
+  secrets:
+    app: postal-runtime-app
+    smtp: postal-runtime-smtp
+    dkim: postal-runtime-dkim
+    database: postal-runtime-database
+    rabbitmq: postal-runtime-rabbitmq
+    redis: postal-runtime-redis
+
+  config:
+    organizationName: Managed Email Platform
+    webHostname: postal.local.example.test
+    smtpHostname: smtp.local.example.test
+    webProtocol: https
+    defaultFromAddress: no-reply@example.com
+    trackOpens: true
+    trackClicks: true
+    holdMessages: false
+    useIPAddressPools: false
+    railsSecretKey: ""
+
+  credentials:
+    rotationRequestedAt: ""
+    secretName: postal-runtime-smtp
+
+  dns:
+    externalDNS: true
+    smtpHost: smtp.local.example.test
+    webHost: postal.local.example.test
+    domains: []
+
+  monitoring:
+    serviceMonitor: true
+    prometheusRule: true
+
+  backup:
+    enabled: true
+    schedule: "0 */6 * * *"
+    preUpgrade: true
+    retentionDays: 30
+    runNow: false
+    backupId: ""
+    reason: scheduled
+    image:
+      repository: alpine
+      tag: "3.20"
+
+  restore:
+    runNow: false
+    backupId: ""
+    image:
+      repository: alpine
+      tag: "3.20"
+
+  networkPolicy:
+    enabled: true
+    defaultDeny: true
+
+  initialize:
+    enabled: true
+    createAdmin: false
+    adminEmail: admin@example.com
+
+  upgrade:
+    rolling: true
+    preflightBackupId: ""
+    previousVersion: ""
+    healthGateTimeout: 10m
+
+mariadb:
+  enabled: true
+  image:
+    repository: mariadb
+    tag: "10.11"
+  auth:
+    database: postal
+    username: postal
+    password: postal
+    rootPassword: postal-root
+  storage:
+    size: 20Gi
+    className: longhorn
+
+rabbitmq:
+  enabled: true
+  image:
+    repository: rabbitmq
+    tag: "3.13-management"
+  auth:
+    username: postal
+    password: postal
+    vhost: postal
+  storage:
+    size: 10Gi
+    className: longhorn
+
+externalDatabase:
+  host: ""
+  port: 3306
+  database: postal
+  username: postal
+  password: ""
+  existingSecret: ""
+  passwordKey: password
+
+externalRabbitMQ:
+  host: ""
+  port: 5672
+  username: postal
+  password: ""
+  vhost: postal
+  existingSecret: ""
+  passwordKey: password

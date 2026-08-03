@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-worker
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: {{ .Values.postal.worker.replicas }}
+  selector:
+    matchLabels:
+      {{- include "postal-runtime.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        {{- include "postal-runtime.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+    spec:
+      containers:
+        - name: postal-worker
+          image: "{{ .Values.postal.image.repository }}:{{ .Values.postal.image.tag }}"
+          imagePullPolicy: {{ .Values.postal.image.pullPolicy }}
+          command: ["postal", "worker"]
+          env:
+            - name: WAIT_FOR_TARGETS
+              value: "{{ include "postal-runtime.databaseHost" . }}:3306 {{ include "postal-runtime.rabbitmqHost" . }}:5672"
+            - name: POSTAL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "postal-runtime.databasePasswordSecret" . }}
+                  key: {{ ternary "password" .Values.externalDatabase.passwordKey .Values.mariadb.enabled }}
+            - name: POSTAL_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "postal-runtime.rabbitmqPasswordSecret" . }}
+                  key: {{ ternary "password" .Values.externalRabbitMQ.passwordKey .Values.rabbitmq.enabled }}
+          volumeMounts:
+            - name: config
+              mountPath: /config/postal.yml
+              subPath: postal.yml
+              readOnly: true
+            - name: signing-key
+              mountPath: /config/signing.key
+              subPath: signing.key
+              readOnly: true
+          resources:
+            {{- toYaml .Values.postal.worker.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "postal-runtime.fullname" . }}-config
+        - name: signing-key
+          secret:
+            secretName: {{ .Values.postal.secrets.app }}

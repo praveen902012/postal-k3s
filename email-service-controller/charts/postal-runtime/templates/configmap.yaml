@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-config
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+data:
+  postal-grants.sql: |
+    GRANT ALL PRIVILEGES ON `postal-server-%`.* TO '{{ .Values.mariadb.auth.username }}'@'%';
+    FLUSH PRIVILEGES;
+
+  postal.yml: |
+    version: 2
+
+    postal:
+      web_hostname: {{ .Values.postal.config.webHostname | quote }}
+      web_protocol: {{ .Values.postal.config.webProtocol | quote }}
+      smtp_hostname: {{ .Values.postal.config.smtpHostname | quote }}
+      use_ip_pools: {{ .Values.postal.config.useIPAddressPools }}
+      signing_key_path: /config/signing.key
+
+    web_server:
+      default_port: {{ .Values.postal.web.port }}
+
+    smtp_server:
+      default_port: {{ .Values.postal.smtp.port }}
+
+    main_db:
+      host: {{ include "postal-runtime.databaseHost" . | quote }}
+      port: {{ ternary 3306 .Values.externalDatabase.port .Values.mariadb.enabled }}
+      username: {{ ternary .Values.mariadb.auth.username .Values.externalDatabase.username .Values.mariadb.enabled | quote }}
+      password: {{ ternary .Values.mariadb.auth.password .Values.externalDatabase.password .Values.mariadb.enabled | quote }}
+      database: {{ ternary .Values.mariadb.auth.database .Values.externalDatabase.database .Values.mariadb.enabled | quote }}
+
+    message_db:
+      host: {{ include "postal-runtime.databaseHost" . | quote }}
+      port: {{ ternary 3306 .Values.externalDatabase.port .Values.mariadb.enabled }}
+      username: {{ ternary .Values.mariadb.auth.username .Values.externalDatabase.username .Values.mariadb.enabled | quote }}
+      password: {{ ternary .Values.mariadb.auth.password .Values.externalDatabase.password .Values.mariadb.enabled | quote }}
+      prefix: postal
+
+    rabbitmq:
+      host: {{ include "postal-runtime.rabbitmqHost" . | quote }}
+      port: {{ ternary 5672 .Values.externalRabbitMQ.port .Values.rabbitmq.enabled }}
+      username: {{ ternary .Values.rabbitmq.auth.username .Values.externalRabbitMQ.username .Values.rabbitmq.enabled | quote }}
+      password: {{ ternary .Values.rabbitmq.auth.password .Values.externalRabbitMQ.password .Values.rabbitmq.enabled | quote }}
+      vhost: {{ ternary .Values.rabbitmq.auth.vhost .Values.externalRabbitMQ.vhost .Values.rabbitmq.enabled | quote }}
+
+    rails:
+      environment: production
+      {{- if .Values.postal.config.railsSecretKey }}
+      secret_key: {{ .Values.postal.config.railsSecretKey | quote }}
+      {{- end }}
+
+    logging:
+      stdout: true
+
+    tracking:
+      opens: {{ .Values.postal.config.trackOpens }}
+      clicks: {{ .Values.postal.config.trackClicks }}
+
+    hold_messages: {{ .Values.postal.config.holdMessages }}

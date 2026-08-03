@@ -1,0 +1,6 @@
+apiVersion: v2
+name: email-service-controller
+description: Email Service Controller for the managed email platform
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

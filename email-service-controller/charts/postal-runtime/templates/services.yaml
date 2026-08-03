@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-web
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "postal-runtime.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+  ports:
+    - name: http
+      port: {{ .Values.postal.web.port }}
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-smtp
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: smtp
+  annotations:
+    {{- if .Values.postal.dns.externalDNS }}
+    external-dns.alpha.kubernetes.io/hostname: {{ .Values.postal.smtp.host | quote }}
+    {{- end }}
+spec:
+  type: {{ .Values.postal.smtp.serviceType }}
+  selector:
+    {{- include "postal-runtime.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: smtp
+  ports:
+    - name: smtp
+      port: 25
+      targetPort: smtp
+    - name: submission
+      port: {{ .Values.postal.smtp.submissionPort }}
+      targetPort: smtp

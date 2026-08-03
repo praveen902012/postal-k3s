@@ -1,0 +1,139 @@
+{{- if .Values.postal.initialize.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-initialize
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: initialize
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "10"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        {{- include "postal-runtime.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: initialize
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: initialize
+          image: "{{ .Values.postal.image.repository }}:{{ .Values.postal.image.tag }}"
+          imagePullPolicy: {{ .Values.postal.image.pullPolicy }}
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              postal initialize
+              {{- if .Values.postal.initialize.createAdmin }}
+              postal make-user --email {{ .Values.postal.initialize.adminEmail | quote }}
+              {{- end }}
+          env:
+            - name: WAIT_FOR_TARGETS
+              value: "{{ include "postal-runtime.databaseHost" . }}:3306 {{ include "postal-runtime.rabbitmqHost" . }}:5672"
+            - name: POSTAL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "postal-runtime.databasePasswordSecret" . }}
+                  key: {{ ternary "password" .Values.externalDatabase.passwordKey .Values.mariadb.enabled }}
+            - name: POSTAL_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "postal-runtime.rabbitmqPasswordSecret" . }}
+                  key: {{ ternary "password" .Values.externalRabbitMQ.passwordKey .Values.rabbitmq.enabled }}
+          volumeMounts:
+            - name: config
+              mountPath: /config/postal.yml
+              subPath: postal.yml
+              readOnly: true
+            - name: signing-key
+              mountPath: /config/signing.key
+              subPath: signing.key
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "postal-runtime.fullname" . }}-config
+        - name: signing-key
+          secret:
+            secretName: {{ .Values.postal.secrets.app }}
+{{- end }}
+---
+{{- if and .Values.postal.backup.enabled .Values.postal.backup.runNow }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-backup-{{ default "manual" .Values.postal.backup.backupId | trunc 32 | trimSuffix "-" }}
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backup
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: backup
+          image: "{{ .Values.postal.backup.image.repository }}:{{ .Values.postal.backup.image.tag }}"
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              echo "Backup requested for {{ .Values.serviceId }} id={{ .Values.postal.backup.backupId }} reason={{ .Values.postal.backup.reason }}"
+              echo "Wire this job to object storage and database dump tooling in production."
+{{- end }}
+---
+{{- if .Values.postal.restore.runNow }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-restore-{{ required "postal.restore.backupId is required when restore.runNow=true" .Values.postal.restore.backupId | trunc 32 | trimSuffix "-" }}
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: restore
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: restore
+          image: "{{ .Values.postal.restore.image.repository }}:{{ .Values.postal.restore.image.tag }}"
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              echo "Restore requested for {{ .Values.serviceId }} backup={{ .Values.postal.restore.backupId }}"
+              echo "Wire this job to object storage and database restore tooling in production."
+{{- end }}
+---
+{{- if .Values.postal.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "postal-runtime.fullname" . }}-backup
+  labels:
+    {{- include "postal-runtime.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backup
+spec:
+  schedule: {{ .Values.postal.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: "{{ .Values.postal.backup.image.repository }}:{{ .Values.postal.backup.image.tag }}"
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  echo "Scheduled backup for {{ .Values.serviceId }}"
+{{- end }}
